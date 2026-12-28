@@ -1,0 +1,9 @@
+{
+  "name": "iqblock",
+  "version": "1.0.0",
+  "description": "Interactive IQ Block puzzle",
+  "type": "module",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "private": true
+}
