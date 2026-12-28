@@ -40,7 +40,11 @@ header p{margin:0;max-width:62ch;color:var(--mut)}
 #sub{color:var(--mut);margin:4px 0 0;min-height:1.55em}
 #pv{margin-top:10px;font-weight:800;color:var(--acc);min-height:1.55em}
 #tray{display:flex;flex-wrap:wrap;gap:10px}
-.slot{width:calc(var(--ts)*5 + 20px);height:calc(var(--ts)*5 + 20px);border-radius:12px;background:var(--panel);display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid transparent}
+.slot{width:calc(var(--ts)*5 + 20px);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid transparent}
+.slot .art{width:100%;height:calc(var(--ts)*5 + 14px);display:grid;place-items:center}
+.slot .tools{display:flex;gap:4px;padding-bottom:6px}
+.slot .tools button{min-height:40px;width:40px;padding:0;border:0;border-radius:10px;font-size:20px;line-height:1;background:transparent;cursor:pointer}
+.slot .tools button:hover{background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.1))}
 .slot.sel{border-color:var(--acc)}
 .slot.gone{visibility:hidden}
 #done{color:var(--mut);margin:0}
@@ -71,13 +75,11 @@ footer a{color:inherit}
 <section class="side">
 <div id="tray"></div>
 <div class="ctl">
-<button id="rot" class="pri">Rotate</button>
-<button id="flip">Flip</button>
-<button id="hint">Hint</button>
+<button id="hint" class="pri">Hint</button>
 <button id="undo">Undo</button>
 <button id="clear">Clear</button>
 </div>
-<p class="help">Drag a piece onto the board. Tap a piece in the tray, or press <kbd>R</kbd>, to rotate it, and press <kbd>F</kbd> to flip it, even while you're dragging it. To take a piece back, drag it off the board or double-click it.</p>
+<p class="help">Drag a piece onto the board. Use 🔄 to rotate a piece and ↔️ to flip it, or press <kbd>R</kbd> and <kbd>F</kbd>, which also work while you're dragging. To take a piece back, drag it off the board or double-click it.</p>
 </section>
 </main>
 <footer class="band">
@@ -180,7 +182,7 @@ function renderTray(){
   const left=placed.filter(x=>!x).length;
   trayEl.innerHTML=left?PIECES.map((pc,p)=>{
     const o=orient[p],gone=placed[p]||(drag&&drag.moved&&drag.p===p);
-    return `<div class="slot${p===sel?' sel':''}${gone?' gone':''}" data-p="${p}" tabindex="0" role="button" aria-label="${pc[1]} piece">${shapeHTML(cellsOf(p,o.rot,o.flip),p,TS)}</div>`;
+    return `<div class="slot${p===sel?' sel':''}${gone?' gone':''}" data-p="${p}" tabindex="0" aria-label="${pc[1]} piece"><div class="art">${shapeHTML(cellsOf(p,o.rot,o.flip),p,TS)}</div><div class="tools"><button data-do="rot" aria-label="Rotate ${pc[1].toLowerCase()} piece" title="Rotate">🔄</button><button data-do="flip" aria-label="Flip ${pc[1].toLowerCase()} piece" title="Flip">↔️</button></div></div>`;
   }).join(''):'<p id="done">Every piece is on the board.</p>';
 }
 function renderStat(){
@@ -259,7 +261,8 @@ function turn(p,how){
   if(drag&&drag.moved)updateDrag(true);else{renderTray();save()}
 }
 pcsEl.addEventListener('pointerdown',e=>{const pc=e.target.closest('.pc');if(pc)down(e,+pc.dataset.p,true)});
-trayEl.addEventListener('pointerdown',e=>{const sl=e.target.closest('.slot');if(sl)down(e,+sl.dataset.p,false)});
+trayEl.addEventListener('pointerdown',e=>{const sl=e.target.closest('.slot');if(sl&&!e.target.closest('button'))down(e,+sl.dataset.p,false)});
+trayEl.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;const p=+b.closest('.slot').dataset.p;sel=p;turn(p,b.dataset.do);trayEl.querySelector(`.slot[data-p="${p}"] button[data-do="${b.dataset.do}"]`)?.focus()});
 addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.id)return;
   drag.x=e.clientX;drag.y=e.clientY;
@@ -270,7 +273,7 @@ addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)endDrag(false)})
 addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)endDrag(true)});
 addEventListener('wheel',e=>{if(drag&&drag.moved){e.preventDefault();turn(drag.p,'rot')}},{passive:false});
 pcsEl.addEventListener('dblclick',e=>{const pc=e.target.closest('.pc');if(!pc)return;pushUndo();placed[+pc.dataset.p]=null;renderAll()});
-trayEl.addEventListener('keydown',e=>{const sl=e.target.closest('.slot');if(sl&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=+sl.dataset.p;turn(sel,'rot')}});
+trayEl.addEventListener('keydown',e=>{const sl=e.target.closest('.slot');if(sl&&!e.target.closest('button')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=+sl.dataset.p;turn(sel,'rot')}});
 addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea'))return;
   const k=e.key.toLowerCase();
@@ -283,8 +286,6 @@ addEventListener('keydown',e=>{
 // ---- buttons ----
 function undo(){if(drag||!hist.length)return;restore(hist.pop());renderAll()}
 $('undo').onclick=undo;
-$('rot').onclick=()=>turn(sel<0?placed.findIndex(x=>!x):sel,'rot');
-$('flip').onclick=()=>turn(sel<0?placed.findIndex(x=>!x):sel,'flip');
 $('clear').onclick=()=>{if(!placed.some(Boolean))return;pushUndo();placed=PIECES.map(()=>null);renderAll()};
 $('hint').onclick=()=>{
   if(!LO)return;
