@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IQ Block free play</title>
+<meta name="claude:search" content="An interactive IQ Block puzzle: drag ten colourful polyomino pieces onto an 8 by 8 board, rotating and flipping them to fill every square. A live counter shows how many of the 12,724 known solutions still match the pieces placed so far, with hints and undo. A tiling or packing puzzle, like a tangram or pentomino game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131217);--ink:light-dark(#17151c,#f2efe9);--mut:light-dark(#5b5664,#aaa5b1);--tray:light-dark(#2b2832,#08070a);--hole:light-dark(#3a3641,#1c1a21);--panel:light-dark(#f1eee9,#1f1d24);--acc:light-dark(#d81b5c,#ff5d8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{max-width:1240px;margin:0 auto;padding-bottom:0}
+h1{font:800 clamp(32px,5vw,48px)/1.05 'Baloo 2',Nunito,sans-serif;margin:0 0 6px}
+header p{margin:0;max-width:62ch;color:var(--mut)}
+header .nav{margin:0 0 8px;font-weight:800}
+header .nav a{color:var(--ink)}
+.play{max-width:1240px;margin:0 auto;display:grid;gap:clamp(20px,3.5vw,48px);grid-template-columns:minmax(0,min(600px,calc(100vh - 120px),58vw)) minmax(0,1fr);grid-template-areas:"board stat" "board tray";align-items:start}
+.bw{grid-area:board;padding:clamp(8px,1.4vw,14px)}
+.stat{grid-area:stat}
+.side{grid-area:tray}
+@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr);grid-template-areas:"stat" "board" "tray"}}
+#board{position:relative;width:100%;aspect-ratio:1;border-radius:6px;background:var(--tray);box-shadow:0 0 0 clamp(8px,1.4vw,14px) var(--tray),0 22px 44px rgba(0,0,0,.28);touch-action:none;user-select:none;-webkit-user-select:none}
+.holes{position:absolute;inset:0;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr)}
+.holes b{margin:7%;border-radius:18%;background:var(--hole);box-shadow:inset 0 3px 5px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.07)}
+#pcs,#ghost{position:absolute;inset:0}
+#ghost{pointer-events:none}
+.pc{position:absolute;cursor:grab;touch-action:none}
+.shape{position:relative}
+.shape i{position:absolute;display:block}
+#ghost i{position:absolute;border:3px dashed #fff;border-radius:6px;background:rgba(255,255,255,.18)}
+#ghost.bad i{border-color:#ff5252;background:rgba(255,70,70,.28)}
+.float{position:fixed;left:0;top:0;pointer-events:none;z-index:9;opacity:.94;filter:drop-shadow(0 12px 14px rgba(0,0,0,.35))}
+#num{font:800 clamp(56px,9vw,96px)/1 'Baloo 2',Nunito,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#num.zero{color:var(--acc)}
+#lab{font-weight:800;font-size:18px;margin-top:4px}
+#sub{color:var(--mut);margin:4px 0 0;min-height:1.55em}
+#pv{margin-top:10px;font-weight:800;color:var(--acc);min-height:1.55em}
+#tray{display:flex;flex-wrap:wrap;gap:10px}
+.slot{width:calc(var(--ts)*5 + 20px);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid transparent}
+.slot .art{width:100%;height:calc(var(--ts)*5 + 14px);display:grid;place-items:center}
+.slot .tools{display:flex;gap:4px;padding-bottom:6px}
+.slot .tools button{min-height:40px;width:40px;padding:0;border:0;border-radius:10px;font-size:20px;line-height:1;background:transparent;cursor:pointer}
+.slot .tools button:hover{background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.1))}
+.slot.sel{border-color:var(--acc)}
+.slot.gone{visibility:hidden}
+#done{color:var(--mut);margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+button{font:800 16px Nunito,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,.slot:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.help{color:var(--mut);font-size:15px;max-width:60ch;margin:16px 0 0}
+kbd{font:700 13px Nunito,sans-serif;border:1.5px solid var(--mut);border-radius:5px;padding:0 5px}
+footer{max-width:1240px;margin:0 auto;color:var(--mut);font-size:14px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>IQ Block</h1>
+<p class="nav"><a href="./">← Today's puzzle</a></p>
+<p>Fit all ten pieces into the 8 × 8 board. The counter shows how many of the puzzle's 12,724 solutions still fit what you've placed so far.</p>
+</header>
+<main class="band play">
+<div class="bw"><div id="board"><div class="holes"></div><div id="pcs"></div><div id="ghost"></div></div></div>
+<section class="stat" aria-live="polite">
+<div id="num">…</div>
+<div id="lab">solutions still possible</div>
+<p id="sub">Loading solutions…</p>
+<div id="pv"></div>
+</section>
+<section class="side">
+<div id="tray"></div>
+<div class="ctl">
+<button id="hint" class="pri">Hint</button>
+<button id="undo">Undo</button>
+<button id="clear">Clear</button>
+</div>
+<p class="help">Drag a piece onto the board. Use 🔄 to rotate a piece and ↔️ to flip it, or press <kbd>R</kbd> and <kbd>F</kbd>, which also work while you're dragging. To take a piece back, drag it off the board or double-click it.</p>
+</section>
+</main>
+<footer class="band">
+<p>Solutions come from an exhaustive search in <a href="https://github.com/vaibhavram/iqblock">vaibhavram/iqblock</a>. Rotations and mirror images of a layout count as one solution, so any of them still counts.</p>
+</footer>
+<script>
+{
+const PIECES=[
+ ['B','Blue','#2368de',["111..","..1..","..111"]],
+ ['N','Brown','#8c4b27',["1111","1111"]],
+ ['P','Purple','#7d40c6',["111","111","1..","1.."]],
+ ['W','White','#f4f0e7',["11","11","1.","1.","1."]],
+ ['D','Dark green','#1e7b40',["11.","111","111"]],
+ ['Y','Yellow','#f7c719',["1..","1..","1..","111"]],
+ ['O','Orange','#f47b20',["1..","1..","111"]],
+ ['K','Pink','#f06ba8',["11","11","1.","1."]],
+ ['A','Aqua','#27c0c5',["11","11","1."]],
+ ['L','Light green','#94d14f',["11","1.","1."]]
+];
+const NP=PIECES.length;
+const BASE=PIECES.map(p=>{const a=[];p[3].forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='1')a.push([r,c])}));return a});
+const CODE={};PIECES.forEach((p,i)=>CODE[p[0]]=i);
+
+const $=id=>document.getElementById(id);
+const boardEl=$('board'),pcsEl=$('pcs'),ghostEl=$('ghost'),trayEl=$('tray');
+boardEl.querySelector('.holes').innerHTML='<b></b>'.repeat(64);
+
+function cellsOf(p,rot,flip){
+  let pts=BASE[p].map(([r,c])=>[r,flip?-c:c]);
+  for(let k=0;k<rot;k++)pts=pts.map(([r,c])=>[c,-r]);
+  const mr=Math.min(...pts.map(q=>q[0])),mc=Math.min(...pts.map(q=>q[1]));
+  return pts.map(([r,c])=>[r-mr,c-mc]);
+}
+function shapeHTML(cells,p,s){
+  const set=new Set(cells.map(([r,c])=>r*16+c));
+  const H=Math.max(...cells.map(q=>q[0]))+1,W=Math.max(...cells.map(q=>q[1]))+1;
+  const d=Math.max(2,Math.round(s*.09)),rad=Math.max(2,Math.round(s*.14)),col=PIECES[p][2];
+  return `<div class="shape" style="width:${W*s}px;height:${H*s}px">`+cells.map(([r,c],i)=>{
+    const t=!set.has((r-1)*16+c),b=!set.has((r+1)*16+c),l=!set.has(r*16+c-1),rt=!set.has(r*16+c+1);
+    const sh=[];
+    if(t)sh.push('inset 0 1px rgba(0,0,0,.5)',`inset 0 ${d}px rgba(255,255,255,.42)`);
+    if(l)sh.push('inset 1px 0 rgba(0,0,0,.5)',`inset ${d}px 0 rgba(255,255,255,.2)`);
+    if(b)sh.push('inset 0 -1px rgba(0,0,0,.55)',`inset 0 -${d}px rgba(0,0,0,.26)`);
+    if(rt)sh.push('inset -1px 0 rgba(0,0,0,.55)',`inset -${d}px 0 rgba(0,0,0,.17)`);
+    const br=[t&&l,t&&rt,b&&rt,b&&l].map(x=>x?rad+'px':'0').join(' ');
+    return `<i data-i="${i}" style="left:${c*s}px;top:${r*s}px;width:${s}px;height:${s}px;background:${col};border-radius:${br};box-shadow:${sh.join(',')||'none'}"></i>`;
+  }).join('')+'</div>';
+}
+
+// ---- state ----
+let orient=PIECES.map(()=>({rot:0,flip:false}));
+let placed=PIECES.map(()=>null);
+let sel=-1,hist=[],drag=null,S=60,TS=20;
+const snap=()=>JSON.stringify({orient,placed});
+function pushUndo(){hist.push(snap());if(hist.length>200)hist.shift()}
+function restore(j){const d=JSON.parse(j);orient=d.orient;placed=d.placed}
+function grid(){
+  const g=new Array(64).fill(-1);
+  placed.forEach((pl,p)=>{if(pl)cellsOf(p,pl.rot,pl.flip).forEach(([r,c])=>g[(r+pl.r)*8+c+pl.c]=p)});
+  return g;
+}
+function maskOf(p,pl){
+  let lo=0,hi=0;
+  for(const [r,c] of cellsOf(p,pl.rot,pl.flip)){const bit=(r+pl.r)*8+c+pl.c;if(bit<32)lo=(lo|(1<<bit))>>>0;else hi=(hi|(1<<(bit-32)))>>>0}
+  return [p,lo,hi];
+}
+
+// ---- solutions ----
+let LO=null,HI=null,NB=0,NS=0;
+function build(sols){
+  NS=sols.length;NB=NS*8;LO=new Uint32Array(NB*NP);HI=new Uint32Array(NB*NP);
+  const map=[];
+  for(let k=0;k<8;k++){const m=new Int8Array(64);for(let i=0;i<64;i++){let r=i>>3,c=i&7;if(k>=4)c=7-c;for(let j=0;j<k%4;j++)[r,c]=[c,7-r];m[i]=r*8+c}map.push(m)}
+  for(let s=0;s<NS;s++){
+    const str=sols[s];
+    for(let k=0;k<8;k++){
+      const o=(s*8+k)*NP,m=map[k];
+      for(let i=0;i<64;i++){const p=CODE[str[i]],bit=m[i];if(bit<32)LO[o+p]=(LO[o+p]|(1<<bit))>>>0;else HI[o+p]=(HI[o+p]|(1<<(bit-32)))>>>0}
+    }
+  }
+}
+function matches(extra,collect){
+  const pl=[];placed.forEach((x,p)=>{if(x)pl.push(maskOf(p,x))});if(extra)pl.push(extra);
+  let u=0,last=-1,first=-1;const list=collect?[]:null;
+  for(let b=0;b<NB;b++){
+    const o=b*NP;let ok=true;
+    for(const [p,ml,mh] of pl){if(LO[o+p]!==ml||HI[o+p]!==mh){ok=false;break}}
+    if(ok){const s=b>>3;if(s!==last){u++;last=s;if(first<0)first=b}if(list)list.push(b)}
+  }
+  return {u,first,list};
+}
+
+// ---- render ----
+const fmt=n=>n.toLocaleString('en-US');
+function renderBoard(){
+  pcsEl.innerHTML=placed.map((pl,p)=>pl?`<div class="pc" data-p="${p}" style="left:${pl.c*S}px;top:${pl.r*S}px">${shapeHTML(cellsOf(p,pl.rot,pl.flip),p,S)}</div>`:'').join('');
+}
+function renderTray(){
+  trayEl.style.setProperty('--ts',TS+'px');
+  const left=placed.filter(x=>!x).length;
+  trayEl.innerHTML=left?PIECES.map((pc,p)=>{
+    const o=orient[p],gone=placed[p]||(drag&&drag.moved&&drag.p===p);
+    return `<div class="slot${p===sel?' sel':''}${gone?' gone':''}" data-p="${p}" tabindex="0" aria-label="${pc[1]} piece"><div class="art">${shapeHTML(cellsOf(p,o.rot,o.flip),p,TS)}</div><div class="tools"><button data-do="rot" aria-label="Rotate ${pc[1].toLowerCase()} piece" title="Rotate">🔄</button><button data-do="flip" aria-label="Flip ${pc[1].toLowerCase()} piece" title="Flip">↔️</button></div></div>`;
+  }).join(''):'<p id="done">Every piece is on the board.</p>';
+}
+function renderStat(){
+  const num=$('num'),sub=$('sub'),lab=$('lab');
+  if(!LO){$('hint').disabled=true;return}
+  const n=placed.filter(Boolean).length,m=matches();
+  num.textContent=fmt(m.u);num.classList.toggle('zero',m.u===0&&n>0);
+  lab.textContent=m.u===1?'solution still possible':'solutions still possible';
+  if(n===NP&&m.u)sub.textContent=`Solved! This is solution ${fmt(m.first>>3)} in the list.`;
+  else if(n&&!m.u)sub.textContent='No solution fits this layout. Move or remove a piece.';
+  else if(!n)sub.textContent=`Out of ${fmt(NS)}. Place a piece to start narrowing it down.`;
+  else sub.textContent=`Out of ${fmt(NS)}, with ${n} of ${NP} pieces placed.`;
+  $('hint').disabled=!m.u||n===NP;
+}
+function renderAll(){renderBoard();renderTray();renderStat();$('undo').disabled=!hist.length;$('clear').disabled=!placed.some(Boolean);save()}
+function save(){try{localStorage.setItem('iqblock-v1',snap())}catch(e){}}
+
+function resize(){
+  const w=boardEl.clientWidth;if(!w)return;
+  S=w/8;TS=Math.max(12,Math.min(24,Math.floor(S*.42)));
+  renderBoard();renderTray();
+}
+const ro=new ResizeObserver(resize);ro.observe(boardEl);
+
+// ---- drag ----
+let fl=null;
+function down(e,p,fromBoard){
+  const ci=e.target.closest('[data-i]');if(!ci||e.button>0)return;
+  e.preventDefault();
+  sel=p;
+  trayEl.querySelectorAll('.slot').forEach(s=>s.classList.toggle('sel',+s.dataset.p===p));
+  drag={p,i:+ci.dataset.i,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,fromBoard,id:e.pointerId,key:''};
+}
+function startDrag(){
+  drag.moved=true;
+  if(drag.fromBoard){pushUndo();const pl=placed[drag.p];orient[drag.p]={rot:pl.rot,flip:pl.flip};placed[drag.p]=null;renderAll()}
+  else renderTray();
+  fl=document.createElement('div');fl.className='float';document.body.appendChild(fl);
+}
+function updateDrag(force){
+  const p=drag.p,o=orient[p],cells=cellsOf(p,o.rot,o.flip),[gr,gc]=cells[drag.i];
+  const fk=o.rot+','+o.flip+','+S;
+  if(force||fl.dataset.k!==fk){fl.innerHTML=shapeHTML(cells,p,S);fl.dataset.k=fk}
+  fl.style.transform=`translate(${drag.x-(gc+.5)*S}px,${drag.y-(gr+.5)*S}px)`;
+  const R=boardEl.getBoundingClientRect(),br=Math.floor((drag.y-R.top)/S),bc=Math.floor((drag.x-R.left)/S);
+  let spot=null;
+  if(br>=0&&br<8&&bc>=0&&bc<8){
+    const g=grid(),r0=br-gr,c0=bc-gc;
+    const ok=cells.every(([r,c])=>{const a=r+r0,b=c+c0;return a>=0&&a<8&&b>=0&&b<8&&g[a*8+b]<0});
+    spot={r:r0,c:c0,ok};
+  }
+  const key=spot?`${spot.r},${spot.c},${fk}`:'';
+  if(!force&&key===drag.key)return;
+  drag.key=key;drag.spot=spot;
+  ghostEl.className=spot&&!spot.ok?'bad':'';
+  ghostEl.innerHTML=spot?cells.map(([r,c])=>{const a=r+spot.r,b=c+spot.c;return a>=0&&a<8&&b>=0&&b<8?`<i style="left:${b*S}px;top:${a*S}px;width:${S}px;height:${S}px"></i>`:''}).join(''):'';
+  const pv=$('pv');
+  if(!spot)pv.textContent='';
+  else if(!spot.ok)pv.textContent="It doesn't fit there.";
+  else if(LO){const u=matches(maskOf(p,{r:spot.r,c:spot.c,rot:o.rot,flip:o.flip})).u;pv.textContent=`Dropping it here leaves ${fmt(u)} ${u===1?'solution':'solutions'}.`}
+}
+function endDrag(cancel){
+  if(!drag)return;
+  const d=drag;drag=null;
+  if(fl){fl.remove();fl=null}
+  ghostEl.innerHTML='';$('pv').textContent='';
+  if(d.moved){
+    if(!cancel&&d.spot&&d.spot.ok){if(!d.fromBoard)pushUndo();placed[d.p]={r:d.spot.r,c:d.spot.c,rot:orient[d.p].rot,flip:orient[d.p].flip}}
+    renderAll();
+  }else if(!d.fromBoard&&!cancel){turn(d.p,'rot')}
+}
+function turn(p,how){
+  if(p<0||(placed[p]&&!(drag&&drag.p===p)))return;
+  const o=orient[p];
+  if(how==='rot')o.rot=(o.rot+1)%4;else{o.flip=!o.flip}
+  if(drag&&drag.moved)updateDrag(true);else{renderTray();save()}
+}
+pcsEl.addEventListener('pointerdown',e=>{const pc=e.target.closest('.pc');if(pc)down(e,+pc.dataset.p,true)});
+trayEl.addEventListener('pointerdown',e=>{const sl=e.target.closest('.slot');if(sl&&!e.target.closest('button'))down(e,+sl.dataset.p,false)});
+trayEl.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;const p=+b.closest('.slot').dataset.p;sel=p;turn(p,b.dataset.do);trayEl.querySelector(`.slot[data-p="${p}"] button[data-do="${b.dataset.do}"]`)?.focus()});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  drag.x=e.clientX;drag.y=e.clientY;
+  if(!drag.moved){if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)<6)return;startDrag()}
+  updateDrag();
+});
+addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)endDrag(false)});
+addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)endDrag(true)});
+addEventListener('wheel',e=>{if(drag&&drag.moved){e.preventDefault();turn(drag.p,'rot')}},{passive:false});
+pcsEl.addEventListener('dblclick',e=>{const pc=e.target.closest('.pc');if(!pc)return;pushUndo();placed[+pc.dataset.p]=null;renderAll()});
+trayEl.addEventListener('keydown',e=>{const sl=e.target.closest('.slot');if(sl&&!e.target.closest('button')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=+sl.dataset.p;turn(sel,'rot')}});
+addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea'))return;
+  const k=e.key.toLowerCase();
+  if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();undo();return}
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const p=drag?drag.p:sel;
+  if(k==='r')turn(p,'rot');else if(k==='f')turn(p,'flip');else if(k==='escape'&&drag)endDrag(true);
+});
+
+// ---- buttons ----
+function undo(){if(drag||!hist.length)return;restore(hist.pop());renderAll()}
+$('undo').onclick=undo;
+$('clear').onclick=()=>{if(!placed.some(Boolean))return;pushUndo();placed=PIECES.map(()=>null);renderAll()};
+$('hint').onclick=()=>{
+  if(!LO)return;
+  const m=matches(null,true);if(!m.u)return;
+  const free=placed.map((x,p)=>x?-1:p).filter(p=>p>=0);if(!free.length)return;
+  const b=m.list[Math.floor(Math.random()*m.list.length)],p=free[Math.floor(Math.random()*free.length)];
+  const cells=[];for(let bit=0;bit<64;bit++){const on=bit<32?(LO[b*NP+p]>>>bit)&1:(HI[b*NP+p]>>>(bit-32))&1;if(on)cells.push([bit>>3,bit&7])}
+  const r0=Math.min(...cells.map(q=>q[0])),c0=Math.min(...cells.map(q=>q[1]));
+  const want=cells.map(([r,c])=>(r-r0)*8+c-c0).sort((a,b)=>a-b).join();
+  for(let f=0;f<2;f++)for(let rot=0;rot<4;rot++){
+    if(cellsOf(p,rot,!!f).map(([r,c])=>r*8+c).sort((a,b)=>a-b).join()===want){
+      pushUndo();orient[p]={rot,flip:!!f};placed[p]={r:r0,c:c0,rot,flip:!!f};sel=p;renderAll();return;
+    }
+  }
+};
+
+// ---- load ----
+async function load(){
+  const sub=$('sub');
+  try{
+    const res=await fetch('solutions.json');
+    if(!res.ok)throw new Error(res.status);
+    const rd=res.body.getReader(),parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;sub.textContent=`Loading solutions… ${Math.round(got/1024)} KB`}
+    const buf=new Uint8Array(got);let off=0;for(const p of parts){buf.set(p,off);off+=p.length}
+    build(JSON.parse(new TextDecoder().decode(buf)));
+    renderStat();
+  }catch(err){sub.textContent="Couldn't load the solutions, so the counter is off. You can still play."}
+}
+
+function start(d){
+  let s=d&&d.placed?d:null;
+  if(!s){try{const j=localStorage.getItem('iqblock-v1');if(j)s=JSON.parse(j)}catch(e){}}
+  if(s&&Array.isArray(s.placed)&&s.placed.length===NP){placed=s.placed;orient=s.orient}
+  resize();renderAll();load();
+}
+window.claude?.hot?.snapshot?.(()=>({orient,placed}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

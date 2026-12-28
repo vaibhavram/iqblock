@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IQ Block puzzle</title>
-<meta name="claude:search" content="An interactive IQ Block puzzle: drag ten colourful polyomino pieces onto an 8 by 8 board, rotating and flipping them to fill every square. A live counter shows how many of the 12,724 known solutions still match the pieces placed so far, with hints and undo. A tiling or packing puzzle, like a tangram or pentomino game.">
+<title>IQ Block daily</title>
+<meta name="claude:search" content="A daily IQ Block puzzle: each day an 8 by 8 board arrives with two or three colourful pieces already fixed in place, and you drag, rotate and flip the remaining pieces to fill every square. Puzzles get harder through the week, with fewer ways to finish. A timer runs while you play and you can copy your time to share, like a daily word or number game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
@@ -13,78 +13,96 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(18px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-header{max-width:1240px;margin:0 auto;padding-bottom:0}
-h1{font:800 clamp(32px,5vw,48px)/1.05 'Baloo 2',Nunito,sans-serif;margin:0 0 6px}
-header p{margin:0;max-width:62ch;color:var(--mut)}
-.play{max-width:1240px;margin:0 auto;display:grid;gap:clamp(20px,3.5vw,48px);grid-template-columns:minmax(0,min(600px,calc(100vh - 120px),58vw)) minmax(0,1fr);grid-template-areas:"board stat" "board tray";align-items:start}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(12px,2.5vw,32px) max(4vw,16px,env(safe-area-inset-right,0px)) 24px max(4vw,16px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+h1{font:800 clamp(30px,5vw,46px)/1.05 'Baloo 2',Nunito,sans-serif;margin:0}
+#day{color:var(--mut);font-weight:700}
+#clock{margin-left:auto;font:800 clamp(24px,4vw,34px)/1 'Baloo 2',Nunito,sans-serif;font-variant-numeric:tabular-nums}
+header a{color:var(--ink);font-weight:800}
+.play{display:grid;gap:clamp(14px,3vw,44px);margin-top:clamp(10px,2vw,24px);grid-template-columns:minmax(0,min(600px,calc(100vh - 150px),56vw)) minmax(0,1fr);grid-template-areas:"board info" "board side";align-items:start}
 .bw{grid-area:board;padding:clamp(8px,1.4vw,14px)}
-.stat{grid-area:stat}
-.side{grid-area:tray}
-@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr);grid-template-areas:"stat" "board" "tray"}}
-#board{position:relative;width:100%;aspect-ratio:1;border-radius:6px;background:var(--tray);box-shadow:0 0 0 clamp(8px,1.4vw,14px) var(--tray),0 22px 44px rgba(0,0,0,.28);touch-action:none;user-select:none;-webkit-user-select:none}
+.info{grid-area:info}
+.side{grid-area:side}
+#board{position:relative;width:100%;aspect-ratio:1;margin:0 auto;border-radius:6px;background:var(--tray);box-shadow:0 0 0 clamp(8px,1.4vw,14px) var(--tray),0 22px 44px rgba(0,0,0,.28);touch-action:none;user-select:none;-webkit-user-select:none}
 .holes{position:absolute;inset:0;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr)}
 .holes b{margin:7%;border-radius:18%;background:var(--hole);box-shadow:inset 0 3px 5px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.07)}
 #pcs,#ghost{position:absolute;inset:0}
 #ghost{pointer-events:none}
 .pc{position:absolute;cursor:grab;touch-action:none}
+.pc.fx{cursor:default}
+.pc.fx .pin{position:absolute;width:28%;height:28%;left:36%;top:36%;border-radius:50%;background:rgba(0,0,0,.35);box-shadow:inset 0 2px 2px rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.45)}
 .shape{position:relative}
 .shape i{position:absolute;display:block}
 #ghost i{position:absolute;border:3px dashed #fff;border-radius:6px;background:rgba(255,255,255,.18)}
 #ghost.bad i{border-color:#ff5252;background:rgba(255,70,70,.28)}
 .float{position:fixed;left:0;top:0;pointer-events:none;z-index:9;opacity:.94;filter:drop-shadow(0 12px 14px rgba(0,0,0,.35))}
-#num{font:800 clamp(56px,9vw,96px)/1 'Baloo 2',Nunito,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-#num.zero{color:var(--acc)}
-#lab{font-weight:800;font-size:18px;margin-top:4px}
-#sub{color:var(--mut);margin:4px 0 0;min-height:1.55em}
-#pv{margin-top:10px;font-weight:800;color:var(--acc);min-height:1.55em}
-#tray{display:flex;flex-wrap:wrap;gap:10px}
-.slot{width:calc(var(--ts)*5 + 20px);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid transparent}
+.info h2{font:800 clamp(22px,3vw,30px)/1.1 'Baloo 2',Nunito,sans-serif;margin:0 0 4px}
+.info p{margin:0;color:var(--mut);max-width:60ch}
+#won{display:none}
+.solved #won{display:block}
+.solved #brief{display:none}
+#won h2{color:var(--acc)}
+#won .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#copied{color:var(--mut);font-weight:700;align-self:center}
+.next{color:var(--mut);margin:12px 0 0}
+.solved .trayrow,.solved #undo,.solved #reset,.solved .side .help{display:none}
+.trayrow{display:flex;align-items:center;gap:6px}
+#tray{display:flex;flex-wrap:wrap;gap:10px;flex:1}
+.slot{width:calc(var(--ts)*5 + 20px);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;align-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid transparent;flex:none}
 .slot .art{width:100%;height:calc(var(--ts)*5 + 14px);display:grid;place-items:center}
 .slot .tools{display:flex;gap:4px;padding-bottom:6px}
 .slot .tools button{min-height:40px;width:40px;padding:0;border:0;border-radius:10px;font-size:20px;line-height:1;background:transparent;cursor:pointer}
 .slot .tools button:hover{background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.1))}
 .slot.sel{border-color:var(--acc)}
-.slot.gone{visibility:hidden}
-#done{color:var(--mut);margin:0}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.slot.gone{display:none}
+.nav{display:none;width:36px;min-height:44px;padding:0;border:0;font-size:22px;background:transparent;flex:none}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.ctl a{display:none;color:var(--ink);font-weight:800;padding:10px 8px}
 button{font:800 16px Nunito,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 button.pri{background:var(--ink);color:var(--bg)}
 button:disabled{opacity:.4;cursor:default}
-button:focus-visible,.slot:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.help{color:var(--mut);font-size:15px;max-width:60ch;margin:16px 0 0}
+button:focus-visible,.slot:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.help{color:var(--mut);font-size:15px;max-width:60ch;margin:12px 0 0}
 kbd{font:700 13px Nunito,sans-serif;border:1.5px solid var(--mut);border-radius:5px;padding:0 5px}
-footer{max-width:1240px;margin:0 auto;color:var(--mut);font-size:14px}
-footer a{color:inherit}
+@media(max-width:760px){
+  .play{grid-template-columns:minmax(0,1fr);grid-template-areas:"info" "board" "side"}
+  .bw{width:min(100%,max(260px,calc(100dvh - 350px)));margin:0 auto}
+  header>a{display:none}
+  .ctl a{display:inline-block}
+  #tray{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-block:2px}
+  #tray::-webkit-scrollbar{display:none}
+  .slot{scroll-snap-align:start;touch-action:pan-x}
+  .nav{display:block}
+  .help{display:none}
+  .ctl{justify-content:center;margin-top:10px}
+}
+@media(prefers-reduced-motion:reduce){#tray{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<header class="band">
+<div class="wrap">
+<header>
 <h1>IQ Block</h1>
-<p>Fit all ten pieces into the 8 × 8 board. The counter shows how many of the puzzle's 12,724 solutions still fit what you've placed so far.</p>
+<span id="day"></span>
+<span id="clock">0:00</span>
+<a href="free.html">Free play</a>
 </header>
-<main class="band play">
+<main class="play" id="play">
 <div class="bw"><div id="board"><div class="holes"></div><div id="pcs"></div><div id="ghost"></div></div></div>
-<section class="stat" aria-live="polite">
-<div id="num">…</div>
-<div id="lab">solutions still possible</div>
-<p id="sub">Loading solutions…</p>
-<div id="pv"></div>
+<section class="info" aria-live="polite">
+<div id="brief"><h2 id="goal">Loading today's puzzle…</h2><p id="note"></p></div>
+<div id="won"><h2 id="wtime">Solved!</h2><p id="wnote"></p>
+<div class="row"><button id="share" class="pri">Copy result</button><span id="copied"></span></div>
+<p class="next">A new puzzle arrives at midnight.</p></div>
 </section>
 <section class="side">
-<div id="tray"></div>
-<div class="ctl">
-<button id="hint" class="pri">Hint</button>
-<button id="undo">Undo</button>
-<button id="clear">Clear</button>
-</div>
-<p class="help">Drag a piece onto the board. Use 🔄 to rotate a piece and ↔️ to flip it, or press <kbd>R</kbd> and <kbd>F</kbd>, which also work while you're dragging. To take a piece back, drag it off the board or double-click it.</p>
+<div class="trayrow"><button class="nav" id="prev" aria-label="Previous pieces">‹</button><div id="tray" tabindex="-1"></div><button class="nav" id="next" aria-label="More pieces">›</button></div>
+<div class="ctl"><button id="undo">Undo</button><button id="reset">Start over</button><a href="free.html">Free play</a></div>
+<p class="help">Drag the pieces onto the board around the pinned ones. Use 🔄 to rotate and ↔️ to flip, or press <kbd>R</kbd> and <kbd>F</kbd> while dragging. Drag a piece off the board, or double-click it, to take it back.</p>
 </section>
 </main>
-<footer class="band">
-<p>Solutions come from an exhaustive search in <a href="https://github.com/vaibhavram/iqblock">vaibhavram/iqblock</a>. Rotations and mirror images of a layout count as one solution, so any of them still counts.</p>
-</footer>
+</div>
 <script>
 {
 const PIECES=[
@@ -99,10 +117,8 @@ const PIECES=[
  ['A','Aqua','#27c0c5',["11","11","1."]],
  ['L','Light green','#94d14f',["11","1.","1."]]
 ];
-const NP=PIECES.length;
+const NP=PIECES.length,START=[2026,11,28],SITE='https://iqblock.vaibhavramamoorthy.com';
 const BASE=PIECES.map(p=>{const a=[];p[3].forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='1')a.push([r,c])}));return a});
-const CODE={};PIECES.forEach((p,i)=>CODE[p[0]]=i);
-
 const $=id=>document.getElementById(id);
 const boardEl=$('board'),pcsEl=$('pcs'),ghostEl=$('ghost'),trayEl=$('tray');
 boardEl.querySelector('.holes').innerHTML='<b></b>'.repeat(64);
@@ -113,7 +129,7 @@ function cellsOf(p,rot,flip){
   const mr=Math.min(...pts.map(q=>q[0])),mc=Math.min(...pts.map(q=>q[1]));
   return pts.map(([r,c])=>[r-mr,c-mc]);
 }
-function shapeHTML(cells,p,s){
+function shapeHTML(cells,p,s,pin){
   const set=new Set(cells.map(([r,c])=>r*16+c));
   const H=Math.max(...cells.map(q=>q[0]))+1,W=Math.max(...cells.map(q=>q[1]))+1;
   const d=Math.max(2,Math.round(s*.09)),rad=Math.max(2,Math.round(s*.14)),col=PIECES[p][2];
@@ -125,84 +141,73 @@ function shapeHTML(cells,p,s){
     if(b)sh.push('inset 0 -1px rgba(0,0,0,.55)',`inset 0 -${d}px rgba(0,0,0,.26)`);
     if(rt)sh.push('inset -1px 0 rgba(0,0,0,.55)',`inset -${d}px 0 rgba(0,0,0,.17)`);
     const br=[t&&l,t&&rt,b&&rt,b&&l].map(x=>x?rad+'px':'0').join(' ');
-    return `<i data-i="${i}" style="left:${c*s}px;top:${r*s}px;width:${s}px;height:${s}px;background:${col};border-radius:${br};box-shadow:${sh.join(',')||'none'}"></i>`;
+    return `<i data-i="${i}" style="left:${c*s}px;top:${r*s}px;width:${s}px;height:${s}px;background:${col};border-radius:${br};box-shadow:${sh.join(',')||'none'}">${pin&&i===pin?'<span class="pin"></span>':''}</i>`;
   }).join('')+'</div>';
 }
 
+// ---- today ----
+const now=new Date();
+const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const num=Math.round((today-new Date(...START))/864e5)+1;
+const KEY='iqblock-daily-'+num;
+$('day').textContent=`#${num} · ${today.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}`;
+
 // ---- state ----
-let orient=PIECES.map(()=>({rot:0,flip:false}));
-let placed=PIECES.map(()=>null);
-let sel=-1,hist=[],drag=null,S=60,TS=20;
+let puzzle=null,fixedGrid=new Array(64).fill(-1),fixedSet=new Set();
+let orient=PIECES.map(()=>({rot:0,flip:false})),placed=PIECES.map(()=>null);
+let sel=-1,hist=[],drag=null,S=60,TS=14,t0=0,done=0;
 const snap=()=>JSON.stringify({orient,placed});
 function pushUndo(){hist.push(snap());if(hist.length>200)hist.shift()}
-function restore(j){const d=JSON.parse(j);orient=d.orient;placed=d.placed}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({orient,placed,t0,done}))}catch(e){}}
 function grid(){
-  const g=new Array(64).fill(-1);
+  const g=fixedGrid.slice();
   placed.forEach((pl,p)=>{if(pl)cellsOf(p,pl.rot,pl.flip).forEach(([r,c])=>g[(r+pl.r)*8+c+pl.c]=p)});
   return g;
 }
-function maskOf(p,pl){
-  let lo=0,hi=0;
-  for(const [r,c] of cellsOf(p,pl.rot,pl.flip)){const bit=(r+pl.r)*8+c+pl.c;if(bit<32)lo=(lo|(1<<bit))>>>0;else hi=(hi|(1<<(bit-32)))>>>0}
-  return [p,lo,hi];
-}
-
-// ---- solutions ----
-let LO=null,HI=null,NB=0,NS=0;
-function build(sols){
-  NS=sols.length;NB=NS*8;LO=new Uint32Array(NB*NP);HI=new Uint32Array(NB*NP);
-  const map=[];
-  for(let k=0;k<8;k++){const m=new Int8Array(64);for(let i=0;i<64;i++){let r=i>>3,c=i&7;if(k>=4)c=7-c;for(let j=0;j<k%4;j++)[r,c]=[c,7-r];m[i]=r*8+c}map.push(m)}
-  for(let s=0;s<NS;s++){
-    const str=sols[s];
-    for(let k=0;k<8;k++){
-      const o=(s*8+k)*NP,m=map[k];
-      for(let i=0;i<64;i++){const p=CODE[str[i]],bit=m[i];if(bit<32)LO[o+p]=(LO[o+p]|(1<<bit))>>>0;else HI[o+p]=(HI[o+p]|(1<<(bit-32)))>>>0}
-    }
-  }
-}
-function matches(extra,collect){
-  const pl=[];placed.forEach((x,p)=>{if(x)pl.push(maskOf(p,x))});if(extra)pl.push(extra);
-  let u=0,last=-1,first=-1;const list=collect?[]:null;
-  for(let b=0;b<NB;b++){
-    const o=b*NP;let ok=true;
-    for(const [p,ml,mh] of pl){if(LO[o+p]!==ml||HI[o+p]!==mh){ok=false;break}}
-    if(ok){const s=b>>3;if(s!==last){u++;last=s;if(first<0)first=b}if(list)list.push(b)}
-  }
-  return {u,first,list};
-}
+const free=()=>[...Array(NP).keys()].filter(p=>!fixedSet.has(p));
+const fmt=ms=>{const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 
 // ---- render ----
-const fmt=n=>n.toLocaleString('en-US');
 function renderBoard(){
-  pcsEl.innerHTML=placed.map((pl,p)=>pl?`<div class="pc" data-p="${p}" style="left:${pl.c*S}px;top:${pl.r*S}px">${shapeHTML(cellsOf(p,pl.rot,pl.flip),p,S)}</div>`:'').join('');
+  let h='';
+  if(puzzle)for(const [p,cells] of puzzle.fixed){
+    const rc=cells.map(i=>[i>>3,i&7]),r0=Math.min(...rc.map(q=>q[0])),c0=Math.min(...rc.map(q=>q[1]));
+    h+=`<div class="pc fx" style="left:${c0*S}px;top:${r0*S}px">${shapeHTML(rc.map(([r,c])=>[r-r0,c-c0]),p,S,Math.floor(cells.length/2))}</div>`;
+  }
+  placed.forEach((pl,p)=>{if(pl)h+=`<div class="pc" data-p="${p}" style="left:${pl.c*S}px;top:${pl.r*S}px">${shapeHTML(cellsOf(p,pl.rot,pl.flip),p,S)}</div>`});
+  pcsEl.innerHTML=h;
 }
 function renderTray(){
   trayEl.style.setProperty('--ts',TS+'px');
-  const left=placed.filter(x=>!x).length;
-  trayEl.innerHTML=left?PIECES.map((pc,p)=>{
-    const o=orient[p],gone=placed[p]||(drag&&drag.moved&&drag.p===p);
+  trayEl.innerHTML=puzzle?free().map(p=>{
+    const o=orient[p],pc=PIECES[p],gone=placed[p]||(drag&&drag.moved&&drag.p===p);
     return `<div class="slot${p===sel?' sel':''}${gone?' gone':''}" data-p="${p}" tabindex="0" aria-label="${pc[1]} piece"><div class="art">${shapeHTML(cellsOf(p,o.rot,o.flip),p,TS)}</div><div class="tools"><button data-do="rot" aria-label="Rotate ${pc[1].toLowerCase()} piece" title="Rotate">🔄</button><button data-do="flip" aria-label="Flip ${pc[1].toLowerCase()} piece" title="Flip">↔️</button></div></div>`;
-  }).join(''):'<p id="done">Every piece is on the board.</p>';
+  }).join(''):'';
 }
-function renderStat(){
-  const num=$('num'),sub=$('sub'),lab=$('lab');
-  if(!LO){$('hint').disabled=true;return}
-  const n=placed.filter(Boolean).length,m=matches();
-  num.textContent=fmt(m.u);num.classList.toggle('zero',m.u===0&&n>0);
-  lab.textContent=m.u===1?'solution still possible':'solutions still possible';
-  if(n===NP&&m.u)sub.textContent=`Solved! This is solution ${fmt(m.first>>3)} in the list.`;
-  else if(n&&!m.u)sub.textContent='No solution fits this layout. Move or remove a piece.';
-  else if(!n)sub.textContent=`Out of ${fmt(NS)}. Place a piece to start narrowing it down.`;
-  else sub.textContent=`Out of ${fmt(NS)}, with ${n} of ${NP} pieces placed.`;
-  $('hint').disabled=!m.u||n===NP;
+function renderInfo(){
+  if(!puzzle)return;
+  const n=puzzle.count,k=puzzle.fixed.length,left=free().filter(p=>!placed[p]).length;
+  $('goal').textContent=n===1?'Only one way to finish this board':`${n} ways to finish this board`;
+  $('note').textContent=`${k} pieces are pinned in place. ${left?`Fit the other ${left===NP-k?NP-k:left+' remaining'} pieces around them.`:''}`;
+  $('play').classList.toggle('solved',!!done);
+  if(done){
+    $('wtime').textContent=`Solved in ${fmt(done-t0)}`;
+    $('wnote').textContent=n===1?'You found the only solution.':`You found one of the ${n} solutions.`;
+  }
+  $('undo').disabled=!hist.length||!!done;
+  $('reset').disabled=!placed.some(Boolean)||!!done;
 }
-function renderAll(){renderBoard();renderTray();renderStat();$('undo').disabled=!hist.length;$('clear').disabled=!placed.some(Boolean);save()}
-function save(){try{localStorage.setItem('iqblock-v1',snap())}catch(e){}}
+function renderAll(){renderBoard();renderTray();renderInfo();tick();save()}
+function tick(){$('clock').textContent=fmt(done?done-t0:t0?Date.now()-t0:0)}
+setInterval(()=>{if(t0&&!done)tick()},500);
+function startClock(){if(!t0&&!done){t0=Date.now();save()}}
+function checkSolved(){
+  if(!done&&free().every(p=>placed[p])){done=Date.now();sel=-1}
+}
 
 function resize(){
   const w=boardEl.clientWidth;if(!w)return;
-  S=w/8;TS=Math.max(12,Math.min(24,Math.floor(S*.42)));
+  S=w/8;TS=Math.max(12,Math.min(22,Math.floor(S*.34)));
   renderBoard();renderTray();
 }
 const ro=new ResizeObserver(resize);ro.observe(boardEl);
@@ -210,14 +215,15 @@ const ro=new ResizeObserver(resize);ro.observe(boardEl);
 // ---- drag ----
 let fl=null;
 function down(e,p,fromBoard){
+  if(done)return;
   const ci=e.target.closest('[data-i]');if(!ci||e.button>0)return;
-  e.preventDefault();
+  if(fromBoard||e.pointerType==='mouse')e.preventDefault();
   sel=p;
   trayEl.querySelectorAll('.slot').forEach(s=>s.classList.toggle('sel',+s.dataset.p===p));
-  drag={p,i:+ci.dataset.i,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,fromBoard,id:e.pointerId,key:''};
+  drag={p,i:+ci.dataset.i,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,moved:false,fromBoard,id:e.pointerId,touch:e.pointerType!=='mouse',key:''};
 }
 function startDrag(){
-  drag.moved=true;
+  drag.moved=true;startClock();
   if(drag.fromBoard){pushUndo();const pl=placed[drag.p];orient[drag.p]={rot:pl.rot,flip:pl.flip};placed[drag.p]=null;renderAll()}
   else renderTray();
   fl=document.createElement('div');fl.className='float';document.body.appendChild(fl);
@@ -226,8 +232,10 @@ function updateDrag(force){
   const p=drag.p,o=orient[p],cells=cellsOf(p,o.rot,o.flip),[gr,gc]=cells[drag.i];
   const fk=o.rot+','+o.flip+','+S;
   if(force||fl.dataset.k!==fk){fl.innerHTML=shapeHTML(cells,p,S);fl.dataset.k=fk}
-  fl.style.transform=`translate(${drag.x-(gc+.5)*S}px,${drag.y-(gr+.5)*S}px)`;
-  const R=boardEl.getBoundingClientRect(),br=Math.floor((drag.y-R.top)/S),bc=Math.floor((drag.x-R.left)/S);
+  // on touch, lift the piece above the finger so it stays visible
+  const lift=drag.touch?S*1.2:0;
+  fl.style.transform=`translate(${drag.x-(gc+.5)*S}px,${drag.y-lift-(gr+.5)*S}px)`;
+  const R=boardEl.getBoundingClientRect(),br=Math.floor((drag.y-lift-R.top)/S),bc=Math.floor((drag.x-R.left)/S);
   let spot=null;
   if(br>=0&&br<8&&bc>=0&&bc<8){
     const g=grid(),r0=br-gr,c0=bc-gc;
@@ -239,91 +247,78 @@ function updateDrag(force){
   drag.key=key;drag.spot=spot;
   ghostEl.className=spot&&!spot.ok?'bad':'';
   ghostEl.innerHTML=spot?cells.map(([r,c])=>{const a=r+spot.r,b=c+spot.c;return a>=0&&a<8&&b>=0&&b<8?`<i style="left:${b*S}px;top:${a*S}px;width:${S}px;height:${S}px"></i>`:''}).join(''):'';
-  const pv=$('pv');
-  if(!spot)pv.textContent='';
-  else if(!spot.ok)pv.textContent="It doesn't fit there.";
-  else if(LO){const u=matches(maskOf(p,{r:spot.r,c:spot.c,rot:o.rot,flip:o.flip})).u;pv.textContent=`Dropping it here leaves ${fmt(u)} ${u===1?'solution':'solutions'}.`}
 }
 function endDrag(cancel){
   if(!drag)return;
   const d=drag;drag=null;
   if(fl){fl.remove();fl=null}
-  ghostEl.innerHTML='';$('pv').textContent='';
+  ghostEl.innerHTML='';
   if(d.moved){
-    if(!cancel&&d.spot&&d.spot.ok){if(!d.fromBoard)pushUndo();placed[d.p]={r:d.spot.r,c:d.spot.c,rot:orient[d.p].rot,flip:orient[d.p].flip}}
+    if(!cancel&&d.spot&&d.spot.ok){if(!d.fromBoard)pushUndo();placed[d.p]={r:d.spot.r,c:d.spot.c,rot:orient[d.p].rot,flip:orient[d.p].flip};checkSolved()}
     renderAll();
-  }else if(!d.fromBoard&&!cancel){turn(d.p,'rot')}
+  }
 }
 function turn(p,how){
-  if(p<0||(placed[p]&&!(drag&&drag.p===p)))return;
+  if(p<0||done||(placed[p]&&!(drag&&drag.p===p)))return;
+  startClock();
   const o=orient[p];
-  if(how==='rot')o.rot=(o.rot+1)%4;else{o.flip=!o.flip}
+  if(how==='rot')o.rot=(o.rot+1)%4;else o.flip=!o.flip;
   if(drag&&drag.moved)updateDrag(true);else{renderTray();save()}
 }
-pcsEl.addEventListener('pointerdown',e=>{const pc=e.target.closest('.pc');if(pc)down(e,+pc.dataset.p,true)});
+pcsEl.addEventListener('pointerdown',e=>{const pc=e.target.closest('.pc[data-p]');if(pc)down(e,+pc.dataset.p,true)});
 trayEl.addEventListener('pointerdown',e=>{const sl=e.target.closest('.slot');if(sl&&!e.target.closest('button'))down(e,+sl.dataset.p,false)});
 trayEl.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;const p=+b.closest('.slot').dataset.p;sel=p;turn(p,b.dataset.do);trayEl.querySelector(`.slot[data-p="${p}"] button[data-do="${b.dataset.do}"]`)?.focus()});
 addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.id)return;
   drag.x=e.clientX;drag.y=e.clientY;
-  if(!drag.moved){if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)<6)return;startDrag()}
+  if(!drag.moved){
+    const dx=Math.abs(drag.x-drag.x0),dy=Math.abs(drag.y-drag.y0);
+    if(Math.hypot(dx,dy)<6)return;
+    // in the tray on a phone, a sideways swipe scrolls; pulling up or down lifts the piece out
+    if(drag.touch&&!drag.fromBoard&&dx>dy&&getComputedStyle(trayEl).flexWrap==='nowrap'){drag=null;return}
+    startDrag();
+  }
   updateDrag();
-});
+},{passive:true});
 addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)endDrag(false)});
 addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)endDrag(true)});
 addEventListener('wheel',e=>{if(drag&&drag.moved){e.preventDefault();turn(drag.p,'rot')}},{passive:false});
-pcsEl.addEventListener('dblclick',e=>{const pc=e.target.closest('.pc');if(!pc)return;pushUndo();placed[+pc.dataset.p]=null;renderAll()});
-trayEl.addEventListener('keydown',e=>{const sl=e.target.closest('.slot');if(sl&&!e.target.closest('button')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=+sl.dataset.p;turn(sel,'rot')}});
+pcsEl.addEventListener('dblclick',e=>{const pc=e.target.closest('.pc[data-p]');if(!pc||done)return;pushUndo();placed[+pc.dataset.p]=null;renderAll()});
 addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea'))return;
   const k=e.key.toLowerCase();
   if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();undo();return}
   if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.target.closest('#tray')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();page(e.key==='ArrowRight'?1:-1);return}
   const p=drag?drag.p:sel;
   if(k==='r')turn(p,'rot');else if(k==='f')turn(p,'flip');else if(k==='escape'&&drag)endDrag(true);
 });
+function page(dir){trayEl.scrollBy({left:dir*trayEl.clientWidth*.8,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+$('prev').onclick=()=>page(-1);
+$('next').onclick=()=>page(1);
 
 // ---- buttons ----
-function undo(){if(drag||!hist.length)return;restore(hist.pop());renderAll()}
+function undo(){if(drag||done||!hist.length)return;const d=JSON.parse(hist.pop());orient=d.orient;placed=d.placed;renderAll()}
 $('undo').onclick=undo;
-$('clear').onclick=()=>{if(!placed.some(Boolean))return;pushUndo();placed=PIECES.map(()=>null);renderAll()};
-$('hint').onclick=()=>{
-  if(!LO)return;
-  const m=matches(null,true);if(!m.u)return;
-  const free=placed.map((x,p)=>x?-1:p).filter(p=>p>=0);if(!free.length)return;
-  const b=m.list[Math.floor(Math.random()*m.list.length)],p=free[Math.floor(Math.random()*free.length)];
-  const cells=[];for(let bit=0;bit<64;bit++){const on=bit<32?(LO[b*NP+p]>>>bit)&1:(HI[b*NP+p]>>>(bit-32))&1;if(on)cells.push([bit>>3,bit&7])}
-  const r0=Math.min(...cells.map(q=>q[0])),c0=Math.min(...cells.map(q=>q[1]));
-  const want=cells.map(([r,c])=>(r-r0)*8+c-c0).sort((a,b)=>a-b).join();
-  for(let f=0;f<2;f++)for(let rot=0;rot<4;rot++){
-    if(cellsOf(p,rot,!!f).map(([r,c])=>r*8+c).sort((a,b)=>a-b).join()===want){
-      pushUndo();orient[p]={rot,flip:!!f};placed[p]={r:r0,c:c0,rot,flip:!!f};sel=p;renderAll();return;
-    }
-  }
+$('reset').onclick=()=>{if(done||!placed.some(Boolean))return;pushUndo();placed=PIECES.map(()=>null);renderAll()};
+$('share').onclick=async()=>{
+  const text=`IQ Block #${num} ⏱️ ${fmt(done-t0)}\n${SITE}`;
+  try{await navigator.clipboard.writeText(text);$('copied').textContent='Copied!'}
+  catch(e){$('copied').textContent=text}
 };
 
 // ---- load ----
-async function load(){
-  const sub=$('sub');
+(async()=>{
   try{
-    const res=await fetch('solutions.json');
-    if(!res.ok)throw new Error(res.status);
-    const rd=res.body.getReader(),parts=[];let got=0;
-    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;sub.textContent=`Loading solutions… ${Math.round(got/1024)} KB`}
-    const buf=new Uint8Array(got);let off=0;for(const p of parts){buf.set(p,off);off+=p.length}
-    build(JSON.parse(new TextDecoder().decode(buf)));
-    renderStat();
-  }catch(err){sub.textContent="Couldn't load the solutions, so the counter is off. You can still play."}
-}
-
-function start(d){
-  let s=d&&d.placed?d:null;
-  if(!s){try{const j=localStorage.getItem('iqblock-v1');if(j)s=JSON.parse(j)}catch(e){}}
-  if(s&&Array.isArray(s.placed)&&s.placed.length===NP){placed=s.placed;orient=s.orient}
-  resize();renderAll();load();
-}
-window.claude?.hot?.snapshot?.(()=>({orient,placed}));
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+    const res=await fetch('daily.json');if(!res.ok)throw 0;
+    const all=await res.json();
+    puzzle=all[num-1];
+    if(!puzzle){$('goal').textContent='No puzzle for today yet.';$('note').textContent='Try free play in the meantime.';return}
+    for(const [p,cells] of puzzle.fixed){fixedSet.add(p);for(const i of cells)fixedGrid[i]=p}
+    try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.placed)&&s.placed.length===NP){placed=s.placed.map((x,p)=>fixedSet.has(p)?null:x);orient=s.orient;t0=s.t0||0;done=s.done||0}}catch(e){}
+    checkSolved();resize();renderAll();
+  }catch(e){$('goal').textContent="Couldn't load today's puzzle.";$('note').textContent='Check your connection and reload.'}
+})();
 }
 </script>
 </body>

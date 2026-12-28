@@ -3,11 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-// Serve only the page and its data, gzipped once at startup.
+// Serve only the pages and their data, gzipped once at startup.
 const files = {
   '/index.html': 'text/html; charset=utf-8',
+  '/free.html': 'text/html; charset=utf-8',
   '/solutions.json': 'application/json',
+  '/daily.json': 'application/json',
 };
+const aliases = { '/': '/index.html', '/free': '/free.html' };
 const cache = {};
 for (const [path, type] of Object.entries(files)) {
   const body = readFileSync(join(import.meta.dirname, path));
@@ -16,7 +19,7 @@ for (const [path, type] of Object.entries(files)) {
 
 createServer((req, res) => {
   let path = new URL(req.url, 'http://x').pathname;
-  if (path === '/') path = '/index.html';
+  path = aliases[path] || path;
   const f = cache[path];
   if (!f) { res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found'); return; }
   const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
